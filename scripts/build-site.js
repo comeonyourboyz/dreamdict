@@ -209,6 +209,8 @@ function pageIndex() {
 <h2>많이 찾는 꿈</h2>
 <p class="h2-note">사람들이 자주 찾아보는 꿈부터 모았습니다.</p>
 <ul class="rel cols">${pop.map((e) => `<li><a href="${urlDream(e)}"><span class="nm">${esc(e.keyword)}</span><span class="ld" aria-hidden="true"></span>${vtext(e.verdict)}</a></li>`).join('')}</ul>
+<h2>새해 첫 꿈</h2>
+<p class="h2-note">${NY.year}년 ${NY.zodiac}띠 해를 여는 길몽을 주제별로 모았습니다. <a class="more-link" href="${URL_NY}">새해 첫 꿈 길몽 모음 보기</a></p>
 <h2>카테고리</h2>
 <p class="h2-note">카테고리마다 길몽·흉몽 비율이 다릅니다.</p>
 <ol class="catlist">${categories.map((c) => { const l = byCat.get(c.id) ?? []; return `<li><a href="${urlCat(c)}"><span class="cn">${esc(c.name)}</span><span class="cc">${l.length}개의 꿈</span><span class="cb">${tally(l, c.name)}</span></a></li>`; }).join('')}</ol>
@@ -313,6 +315,60 @@ function pageStatic(path, title, desc, inner) {
   return layout({ title: `${title}`, desc, path, aside, asideCls: 'toc', body: `<nav class="crumb" aria-label="현재 위치"><a href="/">홈</a>${SEP}<span>${esc(title)}</span></nav><h1>${esc(title)}</h1><div class="body doc">${html}</div>` });
 }
 
+// 새해 첫 꿈 모음: 새 해몽을 쓰지 않고 이미 있는 길몽 항목을 주제별로 묶는다. 띠 해가 바뀌면 NY.year·zodiac 만 고친다.
+const URL_NY = encodeURI('/새해-첫꿈/');
+const NY = {
+  year: 2027, ganji: '정미년', zodiac: '양', zodiacId: 'sheep',
+  groups: [
+    { h: '재물이 들어온다는 꿈', note: '한 해 살림이 넉넉해지기를 바라는 마음이 담긴, 예로부터 재물운으로 풀어 온 꿈들입니다.', ids: ['pig', 'poop', 'gold', 'fish', 'toad', 'raw-rice'] },
+    { h: '새 출발을 알리는 꿈', note: '무언가 새로 시작되거나 크게 나아진다는 뜻으로 읽는 꿈들입니다. 새해 다짐과 잘 어울립니다.', ids: ['sunrise', 'dragon', 'rainbow', 'new-clothes', 'new-house', 'key'] },
+    { h: '가족·인연이 좋아지는 꿈', note: '반가운 소식, 집안의 화목, 웃어른의 도움을 뜻한다고 전해지는 꿈들입니다.', ids: ['magpie', 'grandmother', 'grandfather', 'bow', 'rice-cake'] },
+    { h: '공부·일이 잘 풀리는 꿈', note: '시험이나 승진처럼 한 단계 올라서는 일을 앞두고 있다면 반가운 꿈들입니다.', ids: ['carp', 'ladder', 'hike', 'star', 'book'] },
+  ],
+};
+const NY_FAQ = [
+  ['새해 첫 꿈은 언제 꾼 꿈을 말하나요?', '정해진 기준은 없습니다. 양력 1월 1일 밤에 꾼 꿈을 첫 꿈으로 보는 사람도 있고, 음력 설날 밤에 꾼 꿈을 첫 꿈으로 치는 사람도 있습니다. 두 날 모두 꿈을 기억한다면 둘 다 새해 첫 꿈으로 읽어도 괜찮습니다.'],
+  ['첫 꿈이 흉몽이었으면 한 해가 나쁜가요?', '그렇지 않습니다. 흉몽은 전통적으로 조심하라는 뜻으로 읽어 온 꿈일 뿐 나쁜 일을 예언하지 않습니다. 심리학에서는 연말연시의 피로나 새해에 대한 부담이 꿈으로 드러난 것으로 보기도 합니다.'],
+  ['꿈이 기억나지 않으면 어떻게 하나요?', '기억나지 않는 꿈은 해몽할 수 없으니 신경 쓰지 않아도 됩니다. 꿈을 기억하고 싶다면 잠에서 깨자마자 떠오르는 장면을 짧게 적어 두는 것이 가장 좋은 방법입니다.'],
+  ['좋은 꿈은 남에게 말하면 안 되나요?', '길몽을 말하면 복이 달아난다는 속설이 있습니다. 반대로 좋은 꿈을 남에게 사고판다는 이야기도 전해지는데, 『삼국유사』에는 문희가 언니 보희의 꿈을 비단 치마를 주고 샀다는 이야기가 실려 있습니다. 재미로 즐기되 너무 얽매이지는 않아도 됩니다.'],
+];
+function pageNewYear() {
+  const zodiac = byId.get(NY.zodiacId);
+  const groups = NY.groups.map((g) => ({ ...g, list: g.ids.map((id) => byId.get(id)).filter(Boolean) }));
+  const all = [...(zodiac ? [zodiac] : []), ...groups.flatMap((g) => g.list)];
+  const body = `
+<nav class="crumb" aria-label="현재 위치"><a href="/">홈</a>${SEP}<span>새해 첫 꿈</span></nav>
+<div class="kicker">${vpill('good')}<span>길몽 ${all.length}개</span></div>
+<h1>새해 첫 꿈 해몽</h1>
+<p class="sub">${NY.year} ${NY.ganji}, 한 해를 여는 길몽 모음</p>
+<p class="lead">예로부터 새해 첫날 밤에 꾼 꿈으로 한 해 운수를 점쳐 보곤 했습니다. 재물·새 출발·가족·공부와 일, 네 가지 주제로 새해에 반가운 길몽을 모았습니다.</p>
+<div class="body"><p>새해 첫 꿈을 특별하게 여기는 마음은 오래되었습니다. 한 해의 첫 밤에 본 장면이 그해 일을 미리 알려 준다고 믿어, 좋은 꿈을 꾸면 한 해가 잘 풀릴 징조로 반겼다고 전해집니다. 물론 꿈이 앞날을 정하지는 않습니다. 새해를 어떤 마음으로 시작하고 싶은지 돌아보는 계기로 가볍게 읽어 주세요.</p></div>
+${zodiac ? `<h2 id="ny0">${NY.year}년은 ${NY.zodiac}띠 해</h2>
+<p class="h2-note">${NY.year}년 ${NY.ganji}은 ${NY.zodiac}띠 해입니다. 띠는 음력 설을 기준으로 바뀝니다.</p>
+<div class="body"><p>그해의 띠 동물이 꿈에 나오면 더 반갑게 여기는 사람이 많습니다. ${NY.zodiac}이 어떤 모습으로 나왔는지에 따라 풀이가 조금씩 다르니 상황별 해몽도 함께 살펴보세요.</p></div>
+${cards([zodiac])}` : ''}
+${groups.map((g, i) => `<h2 id="ny${i + 1}">${esc(g.h)}</h2>
+<p class="h2-note">${esc(g.note)}</p>
+${cards(g.list, ' two')}`).join('\n')}
+<h2 id="nyb">첫 꿈이 흉몽이었다면</h2>
+<div class="body"><p>새해 첫 꿈이 쫓기거나 무언가를 잃어버리는 꿈이었다고 걱정할 필요는 없습니다. 이 사전에서 흉몽 표시는 전통적으로 조심하라는 뜻으로 읽어 온 꿈이라는 뜻이지, 실제로 나쁜 일이 생긴다는 예언이 아닙니다.</p>
+<p>오히려 지난해의 피로나 새해에 대한 부담이 꿈으로 드러난 것일 수 있습니다. 어떤 꿈이었는지 궁금하다면 위 검색창에서 꿈에 나온 것을 찾아 상황별 풀이를 확인해 보세요. <a href="${urlVerdict('good')}">길몽 모아보기</a>에서 다른 길몽도 볼 수 있습니다.</p></div>
+<h2 id="nyq">자주 묻는 질문</h2>
+<div class="body">${NY_FAQ.map(([q, a]) => `<p><b>${esc(q)}</b><br>${esc(a)}</p>`).join('')}</div>`;
+  const aside = `<section><h2 class="a-h">이 페이지의 내용</h2><ul class="glance">${zodiac ? `<li><a href="#ny0">${NY.zodiac}띠 해의 꿈</a></li>` : ''}${groups.map((g, i) => `<li><a href="#ny${i + 1}">${esc(g.h)}</a></li>`).join('')}<li><a href="#nyb">첫 꿈이 흉몽이었다면</a></li><li><a href="#nyq">자주 묻는 질문</a></li></ul></section>`;
+  const title = `새해 첫 꿈 해몽 — ${NY.year} 길몽 ${all.length}가지`;
+  const desc = `새해 첫 꿈으로 반가운 길몽 ${all.length}가지를 재물·새 출발·가족·공부와 일로 나눠 모았습니다. ${NY.year}년 ${NY.zodiac}띠 해의 ${NY.zodiac} 꿈, 돼지 꿈, 용 꿈, 해 뜨는 꿈 해몽과 첫 꿈이 흉몽일 때 읽을 거리.`;
+  const ld = [
+    { '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, inLanguage: 'ko', mainEntityOfPage: abs(URL_NY), image: SITE.ogImage,
+      datePublished: '2026-11-20', dateModified: TODAY, author: { '@type': 'Organization', name: SITE.name, url: SITE.url }, publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url } },
+    { '@context': 'https://schema.org', '@type': 'ItemList', name: '새해 첫 꿈 길몽 모음', itemListElement: all.map((e, i) => ({ '@type': 'ListItem', position: i + 1, name: e.keyword, url: abs(urlDream(e)) })) },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: NY_FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '홈', item: SITE.url + '/' }, { '@type': 'ListItem', position: 2, name: '새해 첫 꿈', item: abs(URL_NY) }] },
+  ];
+  return layout({ title: fitTitle(title), desc, path: URL_NY, body, ld, type: 'article', aside, asideCls: 'toc' });
+}
+
 // ---------- build ----------
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'assets'), { recursive: true });
@@ -326,6 +382,7 @@ for (const e of entries) write(`dream/${e.slug}/index.html`, pageDream(e));
 const tagsUsed = TAGS.filter((t) => byTag.get(t).length);
 for (const t of tagsUsed) write(`tag/${t}/index.html`, pageTag(t));
 for (const v of Object.keys(VERDICT)) write(`verdict/${v}/index.html`, pageVerdict(v));
+write('새해-첫꿈/index.html', pageNewYear());
 write('privacy/index.html', pageStatic('/privacy/', '개인정보처리방침', `꿈해몽 사전이 수집하는 정보, Google 광고 쿠키와 맞춤 광고 거부 방법, 검색어 저장 여부를 정리했습니다. 회원가입 없이 이용하며 검색 기록은 서버에 저장하지 않습니다.`, `
 <p><b>${SITE.name}</b>(dreamdict.comeonyourboyz.app)은 회원가입 없이 이용하는 정보 제공 사이트입니다. 운영자는 이름·이메일 등 개인정보를 직접 수집하지 않으며, 검색창에 입력한 검색어도 서버로 보내거나 저장하지 않습니다. 다만 아래와 같이 광고·호스팅 서비스를 제공하는 제3자가 쿠키나 접속 로그로 일부 정보를 수집할 수 있습니다.</p>
 <h2>광고와 쿠키</h2>
@@ -395,6 +452,7 @@ const urls = [
   ...entries.map((e) => ({ loc: urlDream(e), p: '0.7', f: 'monthly' })),
   ...tagsUsed.map((t) => ({ loc: urlTag(t), p: '0.6', f: 'weekly' })),
   ...Object.keys(VERDICT).map((v) => ({ loc: urlVerdict(v), p: '0.6', f: 'weekly' })),
+  { loc: URL_NY, p: '0.8', f: 'monthly' },
   { loc: '/about/', p: '0.3', f: 'yearly' }, { loc: '/contact/', p: '0.3', f: 'yearly' }, { loc: '/privacy/', p: '0.2', f: 'yearly' },
 ];
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.filter((u) => !isNoindex(u.loc)).map((u) => `  <url><loc>${abs(u.loc)}</loc><lastmod>${TODAY}</lastmod><changefreq>${u.f}</changefreq><priority>${u.p}</priority></url>`).join('\n')}\n</urlset>\n`);
