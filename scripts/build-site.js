@@ -15,6 +15,8 @@ const SITE = {
   launch: '2026-09-10',
   kakaoKey: '20fa9624337a5f9b11b0fe995708b754',
   adsense: 'ca-pub-5479403345572412', // 2026-10-13 애드센스 승인. 자동 광고라 스크립트만 둔다
+  // 카카오 애드핏(새 주소 매체). 애드센스 새 도메인이 '준비 중'이라 함께 둔다(2026-11-20). 비우면 출력하지 않는다
+  adfit: { top: 'DAN-B0ZdY8nYj9mGz554', bottom: 'DAN-luTymrZ3sFZXnhV7' }, // top 320x100(꿈 상세 풀이 아래), bottom 300x250(본문 맨 아래)
   gsv: ['8nUCFYxTph7TOTN0ZC0zWvamYgyQMd026qCLSBL9YgE', 'WjzFs7iu4kDSzcJKM5QyAqGDAqx9J1P0uj-Ry4z1_NU'], // Search Console 인증 토큰(계정별). 어느 계정으로도 인증되게 모두 둔다
 };
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -78,6 +80,8 @@ function tally(list, label, linked = false) {
 // 꿈 카드(요약 포함) — 목록·다른 꿈 섹션 공용
 const cards = (list, cls = '') => `<div class="cards${cls}">${list.map((e) => `<a href="${urlDream(e)}"><span class="row"><span class="ttl">${esc(e.keyword)}</span>${vtext(e.verdict)}</span><span class="sm">${esc(e.summary)}</span></a>`).join('')}</div>`;
 const leaders = (list, cur) => list.map((e) => `<li><a href="${urlDream(e)}"${e === cur ? ' aria-current="page" class="is-cur"' : ''}><span class="nm">${esc(short(e.keyword))}</span><span class="ld" aria-hidden="true"></span>${vtext(e.verdict)}</a></li>`).join('');
+// 카카오 애드핏 한 칸. 단위가 비어 있으면 아무것도 출력하지 않는다. 불러오는 스크립트는 layout 에서 한 번만 넣는다
+const adfit = (unit, w, h, cls = '') => unit ? `<div class="ad-box${cls}"><ins class="kakao_ad_area" style="display:none;" data-ad-unit="${unit}" data-ad-width="${w}" data-ad-height="${h}"></ins></div>` : '';
 const SEARCH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 const searchBox = (cls, ph, id) => `<div class="srch ${cls}" role="search"><label class="sr" for="${id}">꿈 검색</label>${SEARCH_ICON}<input id="${id}" type="search" placeholder="${ph}" autocomplete="off"><div class="dd"></div></div>`;
 
@@ -121,6 +125,7 @@ const TOOLS = [
 // body 는 가운데 열, index 는 왼쪽 색인(기본: 판정·주제 바로가기), aside 는 오른쪽 열(없으면 2단)
 function layout({ title, desc, path, body, ld = [], type = 'website', share, index, aside = '', asideCls = '', after = '', home = false }) {
   const url = abs(path);
+  const adOk = !NO_AD_PATHS.includes(path);
   const shareObj = share ?? { title, desc, url, image: SITE.ogImage, kakaoKey: SITE.kakaoKey };
   return `<!DOCTYPE html>
 <html lang="ko">
@@ -171,6 +176,7 @@ ${NO_AD_PATHS.includes(path) ? '' : `<script async src="https://pagead2.googlesy
 ${index ?? sideIndex()}
 <main class="article" id="main">
 ${body}
+${adOk ? adfit(SITE.adfit?.bottom, 300, 250) : ''}
 </main>
 ${aside ? `<aside class="aside${asideCls ? ` ${asideCls}` : ''}"${asideCls === 'toc' ? ' aria-label="이 페이지의 내용"' : ''}>${aside}</aside>` : ''}
 </div>
@@ -190,7 +196,7 @@ ${after}
 </div></footer>
 <script>window.__SHARE__=${JSON.stringify(shareObj).replace(/</g, '\\u003c')};</script>
 <script src="/assets/app.js?v=${ASSET_V}" defer></script>
-</body>
+${adOk && SITE.adfit ? '<script src="https://t1.kakaocdn.net/kas/static/ba.min.js" async></script>\n' : ''}</body>
 </html>`;
 }
 
@@ -268,6 +274,7 @@ function pageDream(e) {
 ${sub ? `<p class="sub">${esc(sub)}</p>` : ''}
 <p class="lead">${esc(e.summary)}</p>
 <div class="prose"><section class="part" aria-label="해몽 풀이"><div class="part-l">해몽 풀이</div><div>${paras(e.meaning)}</div></section></div>
+${adfit(SITE.adfit?.top, 320, 100, ' ad-top')}
 <h2 id="cases">${esc(h2)}</h2>
 <p class="h2-note">같은 꿈이라도 장면에 따라 판정이 달라집니다.</p>
 <ol class="cases">${e.variants.map((v, i) => `<li class="case" id="c${i + 1}"><div class="case-v v-${VC[v.verdict]}"><i class="dot" aria-hidden="true"></i>${VERDICT[v.verdict]}</div><div><h3>${esc(v.situation)}</h3><p>${esc(v.meaning)}</p></div></li>`).join('')}</ol>
@@ -390,6 +397,7 @@ write('privacy/index.html', pageStatic('/privacy/', '개인정보처리방침', 
 <p>Google을 포함한 제3자 공급업체는 쿠키를 사용하여 사용자가 이 웹사이트나 다른 웹사이트를 이전에 방문한 기록을 바탕으로 광고를 게재합니다.</p>
 <p>Google은 광고 쿠키를 사용하여 Google과 파트너가 이 사이트 또는 인터넷의 다른 사이트 방문 기록을 바탕으로 사용자에게 맞춤 광고를 게재할 수 있도록 합니다.</p>
 <p>사용자는 <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google 광고 설정(https://adssettings.google.com)</a>에서 맞춤 광고를 사용 중지할 수 있습니다. 또한 <a href="https://www.aboutads.info/choices" target="_blank" rel="noopener">www.aboutads.info/choices</a>에서 제3자 공급업체가 맞춤 광고에 쿠키를 사용하는 것을 거부할 수 있습니다.</p>
+<p>또한 카카오 애드핏 광고가 게재됩니다. 카카오는 관심 기반(맞춤형) 광고를 위해 쿠키 등으로 방문 기록을 수집할 수 있으며, <a href="https://info.ad.daum.net/optoutko.do" target="_blank" rel="noopener">카카오 맞춤형 광고 안내</a>에서 맞춤형 광고를 거부할 수 있습니다. 거부해도 광고는 계속 표시되지만 관련성이 낮은 광고가 나올 수 있습니다.</p>
 <p>Google이 이 정보를 어떻게 사용하는지는 <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">Google 파트너 사이트 데이터 사용 안내</a>에서 확인할 수 있습니다. 브라우저 설정에서 쿠키를 차단하거나 삭제할 수도 있습니다.</p>
 <h2>그 밖의 정보</h2>
 <p><b>호스팅</b> — Firebase Hosting(Google)을 사용하며, 접속 로그(IP, 브라우저 정보)가 서비스 운영 목적으로 자동 수집될 수 있습니다.</p>

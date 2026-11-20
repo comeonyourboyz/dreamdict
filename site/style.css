@@ -263,3 +263,7 @@ ins.adsbygoogle{max-width:100%}
   .srch.big .dd{top:60px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* 카카오 애드핏: 가운데 정렬, 좁은 화면에서 넘치지 않게 */
+.ad-box{display:flex;justify-content:center;margin:40px 0 8px;max-width:100%;overflow:hidden}
+.ad-box.ad-top{margin:8px 0 36px}
