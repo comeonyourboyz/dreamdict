@@ -16,7 +16,7 @@ const SITE = {
   kakaoKey: '20fa9624337a5f9b11b0fe995708b754',
   adsense: 'ca-pub-5479403345572412', // 2026-10-13 애드센스 승인. 자동 광고라 스크립트만 둔다
   // 카카오 애드핏(새 주소 매체). 애드센스 새 도메인이 '준비 중'이라 함께 둔다(2026-11-20). 비우면 출력하지 않는다
-  adfit: { top: 'DAN-B0ZdY8nYj9mGz554', bottom: 'DAN-luTymrZ3sFZXnhV7' }, // top 320x100(꿈 상세 풀이 아래), bottom 300x250(본문 맨 아래)
+  adfit: { top: 'DAN-B0ZdY8nYj9mGz554', bottom: 'DAN-luTymrZ3sFZXnhV7' }, // top 320x100(꿈 상세 풀이 아래), bottom 300x250(넓은 화면: 오른쪽 단 / 그 밖: 본문 중간 또는 맨 아래, adSlotScript 가 고름)
   gsv: ['8nUCFYxTph7TOTN0ZC0zWvamYgyQMd026qCLSBL9YgE', 'WjzFs7iu4kDSzcJKM5QyAqGDAqx9J1P0uj-Ry4z1_NU'], // Search Console 인증 토큰(계정별). 어느 계정으로도 인증되게 모두 둔다
 };
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -82,6 +82,11 @@ const cards = (list, cls = '') => `<div class="cards${cls}">${list.map((e) => `<
 const leaders = (list, cur) => list.map((e) => `<li><a href="${urlDream(e)}"${e === cur ? ' aria-current="page" class="is-cur"' : ''}><span class="nm">${esc(short(e.keyword))}</span><span class="ld" aria-hidden="true"></span>${vtext(e.verdict)}</a></li>`).join('');
 // 카카오 애드핏 한 칸. 단위가 비어 있으면 아무것도 출력하지 않는다. 불러오는 스크립트는 layout 에서 한 번만 넣는다
 const adfit = (unit, w, h, cls = '') => unit ? `<div class="ad-box${cls}"><ins class="kakao_ad_area" style="display:none;" data-ad-unit="${unit}" data-ad-width="${w}" data-ad-height="${h}"></ins></div>` : '';
+// 300x250 은 한 페이지에 한 번만 넣는다. 자리 후보(data-ad-slot)를 비워 두고, 화면 폭·높이를 보고 한 곳에만 채운다.
+// side: 오른쪽 단 맨 아래(1181px 이상에서 오른쪽 단이 옆에 있고, 따라오는 오른쪽 단 + 광고가 화면 높이 안에 들어갈 때만)
+// mid: 꿈 상세의 상황별 해몽 2·3번 사이, 없으면 본문 맨 아래
+const adSlot = (name, tag = 'div') => `<${tag} class="ad-slot ad-${name}" data-ad-slot="${name}" hidden></${tag}>`;
+const adSlotScript = (unit) => `<script>(function(){var a=document.querySelector('.aside'),s=document.querySelector('[data-ad-slot=side]'),m=document.querySelector('[data-ad-slot=mid]'),t=m;if(s&&a&&matchMedia('(min-width:1181px)').matches&&getComputedStyle(a).display!=='none'&&a.getBoundingClientRect().height+290<=innerHeight-24)t=s;if(!t)return;t.innerHTML='<ins class="kakao_ad_area" style="display:none;" data-ad-unit="${unit}" data-ad-width="300" data-ad-height="250"></ins>';t.hidden=false})();</script>`;
 const SEARCH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 const searchBox = (cls, ph, id) => `<div class="srch ${cls}" role="search"><label class="sr" for="${id}">꿈 검색</label>${SEARCH_ICON}<input id="${id}" type="search" placeholder="${ph}" autocomplete="off"><div class="dd"></div></div>`;
 
@@ -176,9 +181,9 @@ ${NO_AD_PATHS.includes(path) ? '' : `<script async src="https://pagead2.googlesy
 ${index ?? sideIndex()}
 <main class="article" id="main">
 ${body}
-${adOk ? adfit(SITE.adfit?.bottom, 300, 250) : ''}
+${adOk && SITE.adfit?.bottom && !body.includes('data-ad-slot="mid"') ? adSlot('mid') : ''}
 </main>
-${aside ? `<aside class="aside${asideCls ? ` ${asideCls}` : ''}"${asideCls === 'toc' ? ' aria-label="이 페이지의 내용"' : ''}>${aside}</aside>` : ''}
+${aside ? `<aside class="aside${asideCls ? ` ${asideCls}` : ''}"${asideCls === 'toc' ? ' aria-label="이 페이지의 내용"' : ''}>${aside}${adOk && SITE.adfit?.bottom ? adSlot('side') : ''}</aside>` : ''}
 </div>
 ${after}
 </div>
@@ -196,7 +201,7 @@ ${after}
 </div></footer>
 <script>window.__SHARE__=${JSON.stringify(shareObj).replace(/</g, '\\u003c')};</script>
 <script src="/assets/app.js?v=${ASSET_V}" defer></script>
-${adOk && SITE.adfit ? '<script src="https://t1.kakaocdn.net/kas/static/ba.min.js" async></script>\n' : ''}</body>
+${adOk && SITE.adfit ? `${SITE.adfit.bottom ? adSlotScript(SITE.adfit.bottom) + '\n' : ''}<script src="https://t1.kakaocdn.net/kas/static/ba.min.js" async></script>\n` : ''}</body>
 </html>`;
 }
 
@@ -277,7 +282,7 @@ ${sub ? `<p class="sub">${esc(sub)}</p>` : ''}
 ${adfit(SITE.adfit?.top, 320, 100, ' ad-top')}
 <h2 id="cases">${esc(h2)}</h2>
 <p class="h2-note">같은 꿈이라도 장면에 따라 판정이 달라집니다.</p>
-<ol class="cases">${e.variants.map((v, i) => `<li class="case" id="c${i + 1}"><div class="case-v v-${VC[v.verdict]}"><i class="dot" aria-hidden="true"></i>${VERDICT[v.verdict]}</div><div><h3>${esc(v.situation)}</h3><p>${esc(v.meaning)}</p></div></li>`).join('')}</ol>
+<ol class="cases">${e.variants.map((v, i) => `${i === 2 ? adSlot('mid', 'li') : ''}<li class="case" id="c${i + 1}"><div class="case-v v-${VC[v.verdict]}"><i class="dot" aria-hidden="true"></i>${VERDICT[v.verdict]}</div><div><h3>${esc(v.situation)}</h3><p>${esc(v.meaning)}</p></div></li>`).join('')}</ol>
 <div class="tags">${e.tags.map((t) => `<a href="${urlTag(t)}">#${esc(t)}</a>`).join('')}<a class="more" href="${urlVerdict(e.verdict)}">${VERDICT[e.verdict]} 모아보기</a></div>
 <p class="share-t">이 해몽, 친구에게도 알려 주세요</p>
 <div class="share" aria-label="공유하기">
