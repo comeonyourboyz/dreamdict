@@ -68,7 +68,28 @@ const short = (kw) => kw.replace(/\s꿈$/, '');
 const paras = (t) => t.split(/\n{2,}/).map((p) => `<p>${esc(p.trim())}</p>`).join('');
 const jsonld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 let htmlPages = 0;
-const write = (rel, html) => { const p = join(OUT, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, html); if (rel.endsWith('.html') && rel !== '404.html') htmlPages++; };
+// 페이지별 최종 수정일: <main> 본문 글자의 해시가 바뀐 페이지만 오늘 날짜로 갱신한다(sitemap lastmod·Article dateModified·개인정보 최종 수정).
+// 디자인·광고 자리만 바뀌면 날짜가 그대로다. data/lastmod.json 은 빌드가 갱신하므로 배포 후 함께 커밋한다.
+// 이 파일이 처음 생길 때는 지금 public/sitemap.xml 의 날짜로 시작한다(빌드 날짜로 전부 같아지지 않게).
+const LASTMOD_P = join(root, 'data', 'lastmod.json');
+const MOD = existsSync(LASTMOD_P) ? JSON.parse(readFileSync(LASTMOD_P, 'utf8')) : {};
+if (!existsSync(LASTMOD_P) && existsSync(join(OUT, 'sitemap.xml'))) {
+  for (const [, u, d] of readFileSync(join(OUT, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)</g)) MOD[u.slice(SITE.url.length)] = { d };
+}
+const MOD_TOKEN = '__DATE_MODIFIED__'; // 페이지 안 수정일 자리. write() 가 그 페이지의 날짜로 바꾼다
+const textOf = (html) => (html.match(/<main[\s\S]*?<\/main>/)?.[0] ?? html).replaceAll(MOD_TOKEN, '').replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const modSeen = new Set();
+const stamp = (loc, html) => {
+  const t = createHash('md5').update(textOf(html)).digest('hex').slice(0, 12);
+  const cur = MOD[loc];
+  if (cur?.t !== t) MOD[loc] = cur && !cur.t ? { t, d: cur.d } : { t, d: TODAY };
+  modSeen.add(loc);
+  return MOD[loc].d;
+};
+const write = (rel, html) => {
+  if (rel.endsWith('.html') && rel !== '404.html') { htmlPages++; html = html.replaceAll(MOD_TOKEN, stamp(encodeURI('/' + rel.replace(/index\.html$/, '')), html)); }
+  const p = join(OUT, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, html);
+};
 const countV = (list) => { const o = {}; for (const x of list) o[x.verdict] = (o[x.verdict] ?? 0) + 1; return o; };
 // 판정 분포 막대 + 범례. label 은 스크린리더용 설명 앞부분
 function tally(list, label, linked = false) {
@@ -297,7 +318,7 @@ ${related.length ? `<section><h2 class="a-h">함께 보는 꿈</h2><ul class="re
   const after = around.length ? `<section class="more-sec" aria-labelledby="more-h"><div class="more-head"><h2 id="more-h">${esc(c.name)}의 다른 꿈</h2><a href="${urlCat(c)}">${esc(c.name)} 전체 보기</a></div>${cards(around)}</section>` : '';
   const ld = [
     { '@context': 'https://schema.org', '@type': 'Article', headline: e.title, description: e.summary, inLanguage: 'ko', mainEntityOfPage: abs(path), image: SITE.ogImage,
-      datePublished: SITE.launch, dateModified: TODAY, author: { '@type': 'Organization', name: SITE.name, url: SITE.url }, publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url }, keywords: e.searchTerms.join(', '), articleSection: c.name },
+      datePublished: SITE.launch, dateModified: MOD_TOKEN, author: { '@type': 'Organization', name: SITE.name, url: SITE.url }, publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url }, keywords: e.searchTerms.join(', '), articleSection: c.name },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: e.variants.map((v) => ({ '@type': 'Question', name: `${v.situation}은 무슨 뜻인가요?`, acceptedAnswer: { '@type': 'Answer', text: v.meaning } })) },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: '홈', item: SITE.url + '/' }, { '@type': 'ListItem', position: 2, name: c.name, item: abs(urlCat(c)) }, { '@type': 'ListItem', position: 3, name: e.keyword, item: abs(path) }] },
@@ -372,7 +393,7 @@ ${cards(g.list, ' two')}`).join('\n')}
   const desc = `새해 첫 꿈으로 반가운 길몽 ${all.length}가지를 재물·새 출발·가족·공부와 일로 나눠 모았습니다. ${NY.year}년 ${NY.zodiac}띠 해의 ${NY.zodiac} 꿈, 돼지 꿈, 용 꿈, 해 뜨는 꿈 해몽과 첫 꿈이 흉몽일 때 읽을 거리.`;
   const ld = [
     { '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, inLanguage: 'ko', mainEntityOfPage: abs(URL_NY), image: SITE.ogImage,
-      datePublished: '2026-11-20', dateModified: TODAY, author: { '@type': 'Organization', name: SITE.name, url: SITE.url }, publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url } },
+      datePublished: '2026-11-20', dateModified: MOD_TOKEN, author: { '@type': 'Organization', name: SITE.name, url: SITE.url }, publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url } },
     { '@context': 'https://schema.org', '@type': 'ItemList', name: '새해 첫 꿈 길몽 모음', itemListElement: all.map((e, i) => ({ '@type': 'ListItem', position: i + 1, name: e.keyword, url: abs(urlDream(e)) })) },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: NY_FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
@@ -408,7 +429,7 @@ write('privacy/index.html', pageStatic('/privacy/', '개인정보처리방침', 
 <p><b>호스팅</b> — Firebase Hosting(Google)을 사용하며, 접속 로그(IP, 브라우저 정보)가 서비스 운영 목적으로 자동 수집될 수 있습니다.</p>
 <p><b>공유 기능</b> — 카카오톡·X·페이스북 공유 버튼은 각 서비스의 정책을 따릅니다.</p>
 <p><b>문의</b> — 개인정보 처리에 관한 문의는 <a href="/contact/">문의하기</a> 페이지의 이메일로 보내 주세요.</p>
-<p>최종 수정: ${TODAY}</p>`));
+<p>최종 수정: ${MOD_TOKEN}</p>`));
 write('contact/index.html', pageStatic('/contact/', '문의하기', '꿈해몽 사전 운영자에게 문의·제보·해몽 오류 신고를 보내는 방법입니다. 잘못된 해몽이나 빠진 꿈이 있으면 알려주세요.', `
 <p><b>꿈해몽 사전</b>은 개인이 혼자 만들고 운영하는 사이트입니다. 회사나 팀이 아니라 한 사람이 관리하기 때문에 답변이 며칠 걸릴 수 있습니다.</p>
 
@@ -468,10 +489,13 @@ const urls = [
   { loc: URL_NY, p: '0.8', f: 'monthly' },
   { loc: '/about/', p: '0.3', f: 'yearly' }, { loc: '/contact/', p: '0.3', f: 'yearly' }, { loc: '/privacy/', p: '0.2', f: 'yearly' },
 ];
-writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.filter((u) => !isNoindex(u.loc)).map((u) => `  <url><loc>${abs(u.loc)}</loc><lastmod>${TODAY}</lastmod><changefreq>${u.f}</changefreq><priority>${u.p}</priority></url>`).join('\n')}\n</urlset>\n`);
+writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.filter((u) => !isNoindex(u.loc)).map((u) => `  <url><loc>${abs(u.loc)}</loc><lastmod>${MOD[u.loc]?.d ?? TODAY}</lastmod><changefreq>${u.f}</changefreq><priority>${u.p}</priority></url>`).join('\n')}\n</urlset>\n`);
+
+writeFileSync(LASTMOD_P, JSON.stringify(Object.fromEntries([...modSeen].sort().map((k) => [k, MOD[k]])), null, 1) + '\n');
 
 // 리포트
 console.log(`✔ 빌드 완료 → public/`);
+console.log(`  최종 수정일 오늘(${TODAY}) 갱신 ${[...modSeen].filter((k) => MOD[k].d === TODAY).length}개 / 전체 ${modSeen.size}개 (data/lastmod.json)`);
 console.log(`  꿈 ${entries.length} / 카테고리 ${categories.length} / 태그 ${tagsUsed.length} / 길흉 ${Object.keys(VERDICT).length} / 정적 3 → HTML ${htmlPages}개 (+404)`);
 console.log(`  sitemap 항목 ${urls.length}`);
 console.log(`  키워드 대비 커버리지 ${entries.length}/${keywords.length}`);
