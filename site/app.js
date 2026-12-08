@@ -77,6 +77,7 @@
       buttons:[{title:'해몽 보러 가기',link:{mobileWebUrl:S.url,webUrl:S.url}}]});
   };
   window.shareX=function(){ window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(S.title+'\n'+S.url),'_blank'); };
+  window.shareThreads=function(){ window.open('https://www.threads.com/intent/post?text='+encodeURIComponent(S.title)+'&url='+encodeURIComponent(S.url),'_blank'); };
   window.shareFB=function(){ window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(S.url),'_blank'); };
   window.copyLink=function(){ navigator.clipboard.writeText(S.url).then(function(){alert('링크를 복사했어요!');}); };
 })();
