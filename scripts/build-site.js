@@ -147,6 +147,7 @@ const TOOLS = [
   ['꿈해몽 사전', 'https://dreamdict.comeonyourboyz.app'], ['내 연봉 순위', 'https://salaryrank.comeonyourboyz.app'], ['오늘의 운세', 'https://todays-fortune.comeonyourboyz.app'],
   ['My Korean Name', 'https://mykoreanname.comeonyourboyz.app'], ['Tangerine 10', 'https://tangerin10.comeonyourboyz.app'], ['선물 룰렛', 'https://giftwheel.comeonyourboyz.app'],
   ['실내식물 사전', 'https://plantdict.comeonyourboyz.app'], ['사자성어·속담 사전', 'https://idiomdict.comeonyourboyz.app'],
+  ['분실물 찾아줘', 'https://lostfound.comeonyourboyz.app'], ['온라인 찜질방', 'https://sauna.comeonyourboyz.app'], ['comeonyourboyz 홈', 'https://comeonyourboyz.app'],
 ];
 // body 는 가운데 열, index 는 왼쪽 색인(기본: 판정·주제 바로가기), aside 는 오른쪽 열(없으면 2단)
 function layout({ title, desc, path, body, ld = [], type = 'website', share, index, aside = '', asideCls = '', after = '', home = false }) {
