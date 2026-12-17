@@ -53,7 +53,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const urlDream = (e) => encodeURI(`/dream/${e.slug}/`);
 // 목록형 허브 중 고유 서술이 거의 없는 경로는 색인에서 뺀다(링크는 따라가게 둠).
 // 2026-10 salaryrank '가치가 별로 없는 콘텐츠' 거절 후 같은 기준으로 진단해 고른 경로.
-const NOINDEX_PATHS = ['/category/'];
+const NOINDEX_PATHS = ['/category/', '/tag/', '/verdict/']; // 태그·길흉 분류는 목록뿐이라 색인에서 뺀다(2026-12-17)
 const isNoindex = (p) => NOINDEX_PATHS.some((x) => p.startsWith(x));
 const urlCat = (c) => `/category/${c.id}/`;
 const urlTag = (t) => encodeURI(`/tag/${t}/`);
