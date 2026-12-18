@@ -77,12 +77,16 @@ if (!existsSync(LASTMOD_P) && existsSync(join(OUT, 'sitemap.xml'))) {
   for (const [, u, d] of readFileSync(join(OUT, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)</g)) MOD[u.slice(SITE.url.length)] = { d };
 }
 const MOD_TOKEN = '__DATE_MODIFIED__'; // 페이지 안 수정일 자리. write() 가 그 페이지의 날짜로 바꾼다
-const textOf = (html) => (html.match(/<main[\s\S]*?<\/main>/)?.[0] ?? html).replaceAll(MOD_TOKEN, '').replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+// 공유 단추 줄(share-t·share)은 내용이 아니므로 뺀다 — 2026-12-08 스레드 단추 추가 때 480쪽 날짜가 한꺼번에 바뀐 일 방지(2026-12-18).
+const textOf = (html) => (html.match(/<main[\s\S]*?<\/main>/)?.[0] ?? html).replaceAll(MOD_TOKEN, '').replace(/<p class="share-t">[\s\S]*?<\/p>/g, ' ').replace(/<div class="share"[\s\S]*?<\/div>/g, ' ').replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+// 해시 계산 방식이 바뀌면 HASH_V 를 올린다. 버전이 다른 기록은 날짜를 그대로 두고 해시만 새로 적는다(계산 방식 변경으로 전체 날짜가 오늘로 바뀌지 않게).
+const HASH_V = 2;
 const modSeen = new Set();
 const stamp = (loc, html) => {
   const t = createHash('md5').update(textOf(html)).digest('hex').slice(0, 12);
   const cur = MOD[loc];
-  if (cur?.t !== t) MOD[loc] = cur && !cur.t ? { t, d: cur.d } : { t, d: TODAY };
+  if (cur && cur.v !== HASH_V) MOD[loc] = { t, d: cur.d, v: HASH_V };
+  else if (cur?.t !== t) MOD[loc] = { t, d: TODAY, v: HASH_V };
   modSeen.add(loc);
   return MOD[loc].d;
 };
