@@ -146,6 +146,7 @@ const byVerdict = new Map(Object.keys(VERDICT).map((v) => [v, entries.filter((e)
 
 // 게시자 콘텐츠가 없거나 적은 화면(404·개인정보처리방침·문의·소개)에는 광고 스크립트를 넣지 않는다(애드센스 정책).
 // 계정 소유 확인은 google-adsense-account 메타로 모든 페이지에 유지한다.
+// 색인에서 뺀 화면(목록·기준 미달)에도 광고를 넣지 않는다(2026-12-26, 게시자 정책: 가치 낮은·탐색용 화면 광고 금지)
 const NO_AD_PATHS = ['/404.html', '/privacy/', '/contact/', '/about/'];
 const TOOLS = [
   ['꿈해몽 사전', 'https://dreamdict.comeonyourboyz.app'], ['내 연봉 순위', 'https://salaryrank.comeonyourboyz.app'], ['오늘의 운세', 'https://todays-fortune.comeonyourboyz.app'],
@@ -193,7 +194,7 @@ ${SITE.gsv.map((t) => `<meta name="google-site-verification" content="${t}">`).j
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="/assets/style.css?v=${ASSET_V}">
 ${ld.map(jsonld).join('\n')}
-${NO_AD_PATHS.includes(path) ? '' : `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsense}" crossorigin="anonymous"></script>\n`}<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"></script>
+${NO_AD_PATHS.includes(path) || isNoindex(path) ? '' : `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsense}" crossorigin="anonymous"></script>\n`}<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
